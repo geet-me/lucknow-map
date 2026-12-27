@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lucknow Map in 3D: ride, walk and fly</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lucknow Map">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#cbbfa4">
+<link rel="icon" href="./assets/p-icon-DS9je0gw.png">
+<link rel="apple-touch-icon" href="./assets/p-icon-DS9je0gw.png">
+<meta name="description" content="Ride a cycle, walk or fly a drone through a 3D map of south Lucknow, in your browser.">
+  <script type="module" crossorigin src="./assets/p-index-DhUNTB9I.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/p-index-D8NHaPU2.css">
+</head>
+<body>
+<canvas id="view" tabindex="0"></canvas>
+
+<div id="hud" hidden>
+  <div class="top-left">
+    <div class="road" id="road">Shaheed Path</div>
+    <div class="speed"><b id="speed">0</b><span>km/h · <i id="mode">Cycling</i></span></div>
+  </div>
+  <div class="album" id="album"></div>
+  <canvas id="map" width="220" height="220"></canvas>
+  <div class="skybox"><div class="tod" id="tod"></div><div class="wx" id="wx"></div><button id="skybtn" type="button" disabled><kbd>O</kbd> Time &amp; weather</button></div>
+  <div class="guide">
+    <div class="where">
+      <input id="where" type="search" placeholder="Where to?" autocomplete="off" spellcheck="false" role="combobox" aria-label="Where to?" aria-controls="wherelist" aria-expanded="false" aria-autocomplete="list"><kbd>/</kbd>
+      <div class="suggest" id="wherelist" role="listbox" aria-label="Places"></div>
+    </div>
+    <div class="nav" id="nav"><b id="navarrow"></b><div><strong id="navstep"></strong><span id="navrest"></span></div></div>
+    <div class="cue" id="cue"><svg id="cuearrow" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 5 56 33H42V58H22V33H8Z"/></svg><span id="cuetext"></span></div>
+  </div>
+  <section class="dir" id="dir" aria-label="Directions">
+    <button class="dir-head" id="dirfold" type="button" aria-expanded="true"><strong id="dirname"></strong><span id="dirsum"><span id="dirtotal"></span><span id="dirmode"></span></span></button>
+    <ol id="dirsteps"></ol>
+    <div class="dir-foot"><button id="dirauto" type="button" class="primary">Ride it for me</button><button id="dirend" type="button">End</button></div>
+  </section>
+  <div class="toast" id="toast" role="status"></div>
+  <div class="replay" id="replay" hidden>
+    <div class="replay-head"><strong id="ridename"></strong><span id="rideinfo"></span></div>
+    <div class="replay-row">
+      <button id="rideplay" type="button">Pause</button>
+      <input id="ridepos" type="range" min="0" max="1000" value="0" aria-label="Position in the ride">
+      <span id="rideclock"></span>
+      <select id="riderate" aria-label="Replay speed"><option value="1">1× real speed</option><option value="4">4×</option><option value="16">16×</option><option value="60">60×</option></select>
+      <button id="rideexit" type="button">Close</button>
+    </div>
+  </div>
+  <input id="ridefile" type="file" accept=".gpx,.tcx,application/gpx+xml" hidden>
+  <div class="keys">
+    <div class="keys-ride">
+      <kbd>/</kbd> where to?
+      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ride
+      <kbd>Shift</kbd> sprint
+      <kbd>V</kbd> walk / cycle
+      <kbd>F</kbd> ride it for me
+      <kbd>M</kbd> map
+      <kbd>L</kbd> load Strava ride
+      <kbd>G</kbd> satellite
+      <kbd>C</kbd> view
+      <kbd>T</kbd> time of day
+      <kbd>Space</kbd> bell
+      <kbd>R</kbd> back to road
+      <button id="dronebtn" type="button" aria-pressed="false"><kbd>X</kbd> fly drone</button>
+    </div>
+    <div class="keys-in">
+      <kbd>W</kbd><kbd>S</kbd> walk
+      <kbd>A</kbd><kbd>D</kbd> turn
+      <kbd>Shift</kbd> faster
+      drag to look
+      <kbd>E</kbd> doors, lift, way out
+      <span class="key-mall"><kbd>E</kbd> or click takes a thing <kbd>B</kbd> bag <kbd>Q</kbd> talk to the staff</span>
+      
+      
+      <kbd>T</kbd> time of day
+      
+      <kbd>H</kbd> hide all this
+      
+    </div>
+    <div class="keys-fly">
+      <kbd>/</kbd> where to?
+      <kbd>W</kbd><kbd>S</kbd> forward / back
+      <kbd>A</kbd><kbd>D</kbd> turn
+      <kbd>Space</kbd> up
+      <kbd>C</kbd><kbd>Ctrl</kbd> down
+      <kbd>Shift</kbd> faster
+      drag to look
+      <kbd>V</kbd> view
+      <kbd>T</kbd> time of day
+      <kbd>M</kbd> map
+      <button id="landbtn" type="button" aria-pressed="true"><kbd>X</kbd> land</button>
+    </div>
+  </div>
+</div>
+
+<div id="mapview" hidden>
+  <canvas id="bigmap"></canvas>
+  <div class="map-top">
+    <input id="search" type="search" placeholder="Search a place or road" autocomplete="off" spellcheck="false" role="combobox" aria-label="Search a place or road" aria-controls="results" aria-expanded="false" aria-autocomplete="list">
+    <div class="suggest" id="results" role="listbox" aria-label="Places"></div>
+  </div>
+  <div class="map-side">
+    <button id="loadride" type="button">Load Strava ride (GPX)</button>
+    <button id="layer" type="button">Plan view</button>
+    <button id="closemap" type="button">Close map (M)</button>
+  </div>
+  <div class="map-card" id="card" hidden>
+    <strong id="cardname"></strong><span id="cardinfo"></span>
+    <div><button id="guide" type="button" class="primary">Directions</button><button id="auto" type="button">Ride me there</button><button id="starthere" type="button">Start from here</button><button id="clear" type="button">Clear</button></div>
+  </div>
+  <p class="map-hint" id="maphint"></p>
+  <p class="map-credit">Imagery © Esri, Maxar, Earthstar Geographics · Map data © OpenStreetMap contributors</p>
+</div>
+
+<main id="intro">
+  <div class="card">
+    <p class="kicker">Lucknow · 26.79° N, 81.00° E</p>
+    <h1>Lucknow Map in 3D</h1>
+    <p class="lede">Turn off Shaheed Path and cycle through south Lucknow: 28,000 real building outlines, every mapped road and park, Lulu Mall, Medanta, Ekana and the golf course.</p>
+    <p class="status" id="status" role="status">Laying the roads…</p>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="where intro-where">
+      <input id="introwhere" type="search" placeholder="Where do you want to go?" autocomplete="off" spellcheck="false" disabled role="combobox" aria-label="Where do you want to go?" aria-controls="introlist" aria-expanded="false" aria-autocomplete="list">
+      <div class="suggest" id="introlist" role="listbox" aria-label="Places"></div>
+    </div>
+    <div class="starts-row">
+      <button id="go" type="button" disabled>Start on Shaheed Path</button>
+      <button id="choose" type="button" class="ghost" disabled>Choose a place on the map</button>
+    </div>
+    <form id="indoorstart" hidden></form>
+    <button id="skystart" type="button" class="ghost" disabled>Time &amp; weather (O)</button>
+    <p class="starts-label">Or start at</p>
+    <div class="starts" id="starts"></div>
+    <p class="fine">Best on a laptop with a keyboard. Map data © OpenStreetMap contributors (ODbL). Building outlines: Overture Maps Foundation (Google Open Buildings, Microsoft, OpenStreetMap). Building heights: Open Buildings 2.5D Temporal Dataset, Google Research (CC BY 4.0), measured for about three in four buildings; the rest, every facade and the golf course outline are estimates. Satellite imagery © Esri, Maxar, Earthstar Geographics. Drawn with three.js. Not affiliated with the township, its developer or any business shown.</p>
+  </div>
+</main>
+
+</body>
+</html>
